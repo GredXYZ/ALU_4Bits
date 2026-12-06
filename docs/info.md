@@ -36,10 +36,24 @@ Todas las operaciones se calculan en paralelo y el multiplexor estructural selec
 
 ### Banderas de estado
 
-El diseño proporciona tres banderas de estado mediante los pines bidireccionales configurados como salidas:
+Las tres banderas se calculan continuamente a partir de A y B, sin importar la operación seleccionada con M y S:
 
 | Pin | Señal | Descripción |
 |---|---|---|
-| `uio_out[3]` | `COUT_SUM` | Acarreo de salida de la suma. |
-| `uio_out[4]` | `BOUT_SUB` | Préstamo de salida de la resta. |
-| `uio_out[5]` | `ERR_DIV` | Indicador de división entre cero. |
+| `uio_out[3]` | `COUT_SUM` | Vale 1 cuando A + B genera acarreo. |
+| `uio_out[4]` | `BOUT_SUB` | Vale 1 cuando A < B (hay préstamo en la resta). |
+| `uio_out[5]` | `ERR_DIV` | Vale 1 cuando `B[1:0] = 00` (división entre cero). |
+
+## How to test
+
+1. Pon el operando A en `ui[3:0]` y el operando B en `ui[7:4]`.
+2. Selecciona la operación con `uio[2:0]` (`M`, `S1`, `S0`) según la tabla anterior.
+3. Lee el resultado en `uo[7:0]` y las banderas en `uio[5:3]`.
+
+Ejemplo: con `A = 0100` (4), `B = 0001` (1) y `M S1 S0 = 000`, la salida es `00000101` (5). Con `M S1 S0 = 110` (NAND), la salida es `00001111`.
+
+La simulación con cocotb (`test/test.py`) recorre las 16x16 combinaciones de A y B para las 8 operaciones y verifica el resultado y las banderas.
+
+## External hardware
+
+No se requiere hardware externo. Para probarlo en físico basta con interruptores (o un microcontrolador) para las entradas y LEDs para las salidas.
